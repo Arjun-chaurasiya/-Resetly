@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "bio": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "isAnonymousDefault": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["isAnonymousDefault"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "A post shared by a user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "isAnonymous": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorName": { "type": "string" },
+        "authorPhoto": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "media": { "type": "array", "items": { "type": "object", "properties": { "url": { "type": "string" }, "type": { "type": "string" } } } }
+      },
+      "required": ["userId", "content", "isAnonymous", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment on a post",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "content": { "type": "string" },
+        "isAnonymous": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "content", "isAnonymous", "createdAt"]
+    },
+    "Reaction": {
+      "title": "Reaction",
+      "description": "A reaction to a post",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "type": { "type": "string", "enum": ["support", "strong", "relate"] }
+      },
+      "required": ["userId", "postId", "type"]
+    },
+    "Progress": {
+      "title": "Progress",
+      "description": "User's progress tracking",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "soberDays": { "type": "number" },
+        "lastUpdated": { "type": "string", "format": "date-time" },
+        "startDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "soberDays", "lastUpdated"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "A report for moderation",
+      "type": "object",
+      "properties": {
+        "reportedBy": { "type": "string" },
+        "targetId": { "type": "string" },
+        "type": { "type": "string", "enum": ["post", "comment"] },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportedBy", "targetId", "type", "reason", "createdAt"]
+    },
+    "Connection": {
+      "title": "Connection",
+      "description": "A connection between two users",
+      "type": "object",
+      "properties": {
+        "users": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "initiatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["users", "status", "initiatedBy", "createdAt"]
+    },
+    "Follow": {
+      "title": "Follow",
+      "description": "A follow relationship",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string" },
+        "followingId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerId", "followingId", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A direct message",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "content": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "connectionId": { "type": "string" },
+        "participants": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["senderId", "receiverId", "content", "read", "createdAt", "connectionId", "participants"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A community event",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "organizerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "date", "organizerId", "createdAt"]
+    },
+    "Page": {
+      "title": "Page",
+      "description": "A community page",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "category": { "type": "string", "enum": ["Support Group", "Discussion Forum", "Event Hub", "General Support", "Educational"] },
+        "coverImage": { "type": "string" }
+      },
+      "required": ["name", "description", "ownerId", "createdAt", "category"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "A user notification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "type": { "type": "string", "enum": ["like", "comment", "connection", "follow", "message"] },
+        "content": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "connectionId": { "type": "string" }
+      },
+      "required": ["userId", "senderId", "senderName", "type", "content", "read", "createdAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A daily habit for a user",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "completed", "userId", "createdAt"]
+    },
+    "Typing": {
+      "title": "Typing",
+      "description": "Real-time typing indicator",
+      "type": "object",
+      "properties": {
+        "connectionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "lastTypedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["connectionId", "userId", "lastTypedAt"]
+    },
+    "PagePost": {
+      "title": "PagePost",
+      "description": "A post shared by a page",
+      "type": "object",
+      "properties": {
+        "pageId": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string" },
+        "media": { "type": "array", "items": { "type": "object", "properties": { "url": { "type": "string" }, "type": { "type": "string" } } } }
+      },
+      "required": ["pageId", "content", "authorId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/posts/{postId}": {
+      "schema": "Post",
+      "description": "Global feed posts"
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments on posts"
+    },
+    "/posts/{postId}/reactions/{reactionId}": {
+      "schema": "Reaction",
+      "description": "Reactions on posts"
+    },
+    "/progress/{userId}": {
+      "schema": "Progress",
+      "description": "User progress data"
+    },
+    "/reports/{reportId}": {
+      "schema": "Report",
+      "description": "Moderation reports"
+    },
+    "/connections/{connectionId}": {
+      "schema": "Connection",
+      "description": "User connections"
+    },
+    "/follows/{followId}": {
+      "schema": "Follow",
+      "description": "User follow relationships"
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Direct messages"
+    },
+    "/events/{eventId}": {
+      "schema": "Event",
+      "description": "Community events"
+    },
+    "/pages/{pageId}": {
+      "schema": "Page",
+      "description": "Community pages"
+    },
+    "/pages/{pageId}/posts/{postId}": {
+      "schema": "PagePost",
+      "description": "Posts on a community page"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "User notifications"
+    },
+    "/habits/{habitId}": {
+      "schema": "Habit",
+      "description": "User daily habits"
+    },
+    "/typing/{connectionId}": {
+      "schema": "Typing",
+      "description": "Real-time typing status"
+    }
+  }
+}

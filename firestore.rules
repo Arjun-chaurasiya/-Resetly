@@ -1,0 +1,346 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Fields:
+//   - name: string (optional)
+//   - bio: string (optional)
+//   - profileImage: string (optional)
+//   - isAnonymousDefault: bool (required)
+//   - role: string (optional, enum: ['user', 'admin'])
+//
+// Collection: posts
+// Fields:
+//   - userId: string (required)
+//   - content: string (required, max 1000)
+//   - isAnonymous: bool (required)
+//   - createdAt: timestamp (required)
+//   - authorName: string (optional)
+//   - authorPhoto: string (optional)
+//
+// Collection: posts/{postId}/comments
+// Fields:
+//   - userId: string (required)
+//   - postId: string (required)
+//   - content: string (required, max 500)
+//   - isAnonymous: bool (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: posts/{postId}/reactions
+// Fields:
+//   - userId: string (required)
+//   - postId: string (required)
+//   - type: string (required, enum: ['support', 'strong', 'relate'])
+//
+// Collection: progress
+// Fields:
+//   - userId: string (required)
+//   - soberDays: number (required)
+//   - lastUpdated: timestamp (required)
+//   - startDate: timestamp (optional)
+//
+// Collection: reports
+// Fields:
+//   - reportedBy: string (required)
+//   - targetId: string (required)
+//   - type: string (required, enum: ['post', 'comment'])
+//   - reason: string (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: habits
+// Fields:
+//   - name: string (required)
+//   - completed: bool (required)
+//   - userId: string (required)
+//   - createdAt: timestamp (required)
+//
+// Collection: connections
+// Fields:
+//   - users: array of strings (required)
+//   - status: string (required, enum: ['pending', 'accepted'])
+//   - initiatedBy: string (required)
+//   - createdAt: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        ((request.auth.token.email.lower() == "arjunkmr1997@gmail.com" && request.auth.token.email_verified == true) ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['isAnonymousDefault']) &&
+             data.isAnonymousDefault is bool &&
+             (!('name' in data) || (data.name is string && data.name.size() < 100)) &&
+             (!('searchName' in data) || (data.searchName is string && data.searchName.size() < 100)) &&
+             (!('email' in data) || (data.email is string && data.email.size() < 100)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() < 500)) &&
+             (!('profileImage' in data) || (data.profileImage == null || data.profileImage is string)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('lastLogin' in data) || data.lastLogin is timestamp) &&
+             (!('role' in data) || data.role in ['user', 'admin']);
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['userId', 'content', 'isAnonymous', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 3000 &&
+             data.isAnonymous is bool &&
+             (!('authorName' in data) || data.authorName is string) &&
+             (!('authorPhoto' in data) || (data.authorPhoto == null || data.authorPhoto is string)) &&
+             (!('likes' in data) || data.likes is list) &&
+             (!('commentsCount' in data) || data.commentsCount is number) &&
+             (!('category' in data) || data.category is string) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 10)) &&
+             (!('media' in data) || (data.media is list && data.media.size() <= 10));
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['userId', 'postId', 'content', 'isAnonymous', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 1000 &&
+             data.isAnonymous is bool &&
+             (!('authorName' in data) || data.authorName is string) &&
+             (!('authorPhoto' in data) || (data.authorPhoto == null || data.authorPhoto is string));
+    }
+
+    function isValidReaction(data) {
+      return data.keys().hasAll(['userId', 'postId', 'type']) &&
+             data.userId == request.auth.uid &&
+             data.type in ['support', 'strong', 'relate'];
+    }
+
+    function isValidProgress(data) {
+      return data.keys().hasAll(['userId', 'soberDays', 'lastUpdated']) &&
+             data.userId == request.auth.uid &&
+             data.soberDays is number && data.soberDays >= 0 &&
+             data.lastUpdated == request.time;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['reportedBy', 'targetId', 'type', 'reason', 'createdAt']) &&
+             data.reportedBy == request.auth.uid &&
+             data.type in ['post', 'comment'] &&
+             data.reason is string && data.reason.size() > 0 && data.reason.size() <= 500 &&
+             data.createdAt == request.time;
+    }
+
+    function isValidConnection(data) {
+      return data.keys().hasAll(['users', 'status', 'createdAt', 'initiatedBy']) &&
+             request.auth.uid in data.users &&
+             data.initiatedBy in data.users &&
+             data.users.size() == 2 &&
+             data.status in ['pending', 'accepted'];
+    }
+
+    function isValidFollow(data) {
+      return data.keys().hasAll(['followerId', 'followingId', 'createdAt']) &&
+             data.followerId == request.auth.uid;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderId', 'receiverId', 'content', 'read', 'createdAt', 'connectionId', 'participants']) &&
+             data.senderId == request.auth.uid &&
+             data.read is bool &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 2000 &&
+             data.participants is list && data.participants.size() == 2 &&
+             request.auth.uid in data.participants &&
+             data.receiverId in data.participants;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['title', 'description', 'date', 'organizerId', 'createdAt']) &&
+             data.organizerId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100;
+    }
+
+    function isValidPage(data) {
+      return data.keys().hasAll(['name', 'description', 'ownerId', 'createdAt', 'category']) &&
+             data.ownerId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.category in ["Support Group", "Discussion Forum", "Event Hub", "General Support", "Educational"] &&
+             (!('coverImage' in data) || (data.coverImage == null || data.coverImage is string)) &&
+             (!('searchName' in data) || data.searchName is string) &&
+             (!('followersCount' in data) || data.followersCount is number) &&
+             (!('postsCount' in data) || data.postsCount is number);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'senderId', 'senderName', 'type', 'content', 'read', 'createdAt']) &&
+             data.userId is string &&
+             data.senderId == request.auth.uid &&
+             data.senderName is string &&
+             data.type in ['like', 'comment', 'connection', 'follow', 'message', 'support', 'strong', 'relate'] &&
+             data.content is string &&
+             data.read is bool &&
+             (!('connectionId' in data) || data.connectionId is string) &&
+             (!('senderPhoto' in data) || (data.senderPhoto == null || data.senderPhoto is string));
+    }
+
+    function isValidHabit(data) {
+      return data.keys().hasAll(['name', 'completed', 'userId', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.completed is bool;
+    }
+
+    function isValidPageFollow(data) {
+      return data.keys().hasAll(['userId', 'pageId', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.pageId is string;
+    }
+    
+    function isValidPagePost(data) {
+      return data.keys().hasAll(['pageId', 'content', 'authorId', 'createdAt']) &&
+             data.authorId == request.auth.uid &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 5000 &&
+             (!('media' in data) || (data.media is list && data.media.size() <= 10)) &&
+             (!('supportCount' in data) || data.supportCount is number) &&
+             (!('authorName' in data) || data.authorName is string) &&
+             (!('authorPhoto' in data) || (data.authorPhoto == null || data.authorPhoto is string)) &&
+             (!('isPagePost' in data) || data.isPagePost is bool) &&
+             (!('likes' in data) || data.likes is list) &&
+             (!('commentsCount' in data) || data.commentsCount is number);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (!('role' in request.resource.data) || request.resource.data.role == 'user');
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /posts/{postId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidPost(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if (isOwner(resource.data.userId) && isValidPost(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt) || isAdmin();
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isValidComment(request.resource.data) && request.resource.data.createdAt == request.time;
+        allow update: if (isOwner(resource.data.userId) && isValidComment(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt) || isAdmin();
+        allow delete: if isOwner(resource.data.userId) || isAdmin();
+      }
+
+      match /reactions/{reactionId} {
+        allow read: if isAuthenticated();
+        // reactionId should be userId to enforce one reaction per user per post
+        allow create: if isOwner(reactionId) && isValidReaction(request.resource.data);
+        allow update: if isOwner(reactionId) && isValidReaction(request.resource.data);
+        allow delete: if isOwner(reactionId) || isAdmin();
+      }
+    }
+
+    // Support collectionGroup queries for posts
+    match /{path=**}/posts/{postId} {
+      allow read: if isAuthenticated();
+    }
+
+    match /progress/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidProgress(request.resource.data);
+      allow update: if isOwner(userId) && isValidProgress(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && isValidReport(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /connections/{connectionId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.users;
+      allow create: if isAuthenticated() && isValidConnection(request.resource.data) && request.resource.data.createdAt == request.time && request.resource.data.initiatedBy == request.auth.uid;
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.users && isValidConnection(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.initiatedBy == resource.data.initiatedBy;
+      allow delete: if isAuthenticated() && request.auth.uid in resource.data.users;
+    }
+
+    match /follows/{followId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidFollow(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.followerId || isAdmin());
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthenticated() && isValidMessage(request.resource.data) && request.resource.data.createdAt == request.time &&
+                    get(/databases/$(database)/documents/connections/$(request.resource.data.connectionId)).data.status == 'accepted' &&
+                    request.auth.uid in get(/databases/$(database)/documents/connections/$(request.resource.data.connectionId)).data.users;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.receiverId &&
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
+    match /events/{eventId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEvent(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if (isOwner(resource.data.organizerId) && isValidEvent(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt) || isAdmin();
+      allow delete: if isOwner(resource.data.organizerId) || isAdmin();
+    }
+
+    match /pages/{pageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidPage(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if (isOwner(resource.data.ownerId) && isValidPage(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt) || isAdmin();
+      allow delete: if isOwner(resource.data.ownerId) || isAdmin();
+
+      match /posts/{postId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isOwner(get(/databases/$(database)/documents/pages/$(pageId)).data.ownerId) && isValidPagePost(request.resource.data) && request.resource.data.createdAt == request.time;
+        allow update: if (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportCount'])) ||
+                      (isOwner(resource.data.authorId) && isValidPagePost(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt) || 
+                      isAdmin();
+        allow delete: if isOwner(resource.data.authorId) || isAdmin();
+      }
+    }
+
+    match /pageFollows/{followId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidPageFollow(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow create: if isAuthenticated() && isValidNotification(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    match /habits/{habitId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow create: if isAuthenticated() && isValidHabit(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId && isValidHabit(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    match /typing/{connectionId} {
+      allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/connections/$(connectionId)).data.users;
+      allow write: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/connections/$(connectionId)).data.users;
+    }
+  }
+}

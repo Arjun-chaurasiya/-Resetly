@@ -1,0 +1,79 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Plus Jakarta Sans", sans-serif;
+  
+  --color-brand-primary: #26A69A;
+  --color-brand-primary-hover: #00897B;
+  --color-brand-secondary: #9CCC65;
+  --color-brand-secondary-hover: #8BC34A;
+  --color-brand-dark: #004D40;
+  --color-brand-bg: #F4F9F8;
+  --color-brand-surface: #FFFFFF;
+  --color-brand-border: #E0F2F1;
+  
+  /* Mapping to existing names for compatibility */
+  --color-brand-forest: var(--color-brand-primary);
+  --color-brand-forest-hover: var(--color-brand-primary-hover);
+  --color-brand-sage: var(--color-brand-secondary);
+  --color-brand-sand: #FFB74D;
+  
+  /* Legacy compatibility */
+  --color-linkedin-blue: var(--color-brand-primary);
+  --color-linkedin-blue-hover: var(--color-brand-primary-hover);
+  --color-linkedin-gray: var(--color-brand-bg);
+  --color-linkedin-border: var(--color-brand-border);
+}
+
+@layer base {
+  body {
+    @apply bg-brand-bg text-brand-dark antialiased font-sans;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-sans font-bold tracking-tight;
+  }
+}
+
+@layer components {
+  .card-resetly {
+    @apply bg-white rounded-[24px] border border-brand-border shadow-sm overflow-hidden transition-all duration-300 hover:shadow-md;
+  }
+  
+  .btn-primary {
+    @apply px-6 py-2.5 bg-brand-primary text-white rounded-full font-semibold hover:bg-brand-primary-hover transition-all duration-200 flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-95;
+  }
+  
+  .btn-secondary {
+    @apply px-6 py-2.5 bg-white border border-brand-primary text-brand-primary rounded-full font-semibold hover:bg-brand-primary/5 transition-all duration-200 flex items-center justify-center gap-2 active:scale-95;
+  }
+
+  .gradient-brand {
+    @apply bg-gradient-to-r from-brand-primary to-brand-secondary;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-primary to-brand-secondary bg-clip-text text-transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-brand-primary/20 rounded-full hover:bg-brand-primary/40 transition-colors;
+  }
+}
+
+.prose h1 { @apply text-4xl font-bold mb-6 text-brand-dark; }
+.prose h2 { @apply text-3xl font-bold mt-8 mb-4 text-brand-dark; }
+.prose p { @apply mb-4 text-gray-600 leading-relaxed; }
+.prose ul { @apply list-disc pl-6 mb-4; }
+.prose li { @apply mb-2; }
