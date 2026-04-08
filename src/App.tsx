@@ -23,13 +23,40 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Notifications from "./pages/Notifications";
 import AdminLogin from "./pages/AdminLogin";
-import { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "react-hot-toast";
 import Navbar from "./components/Navbar";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    // Global error listener for unhandled promise rejections
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      console.error("Unhandled promise rejection:", event.reason);
+      
+      // Extract error message
+      let message = "An unexpected error occurred.";
+      if (typeof event.reason === 'string') message = event.reason;
+      else if (event.reason?.message) message = event.reason.message;
+
+      // Handle Firestore permission errors specifically
+      if (message.includes('permission-denied') || message.includes('Missing or insufficient permissions')) {
+        toast.error("You don't have permission to perform this action.", { id: 'permission-error' });
+      } else if (message.includes('offline') || message.includes('unavailable')) {
+        toast.error("Network connection issue. Please check your internet.", { id: 'network-error' });
+      } else {
+        // Only show toast for non-benign errors
+        if (!message.includes('user-cancelled') && !message.includes('popup-closed-by-user')) {
+          toast.error(message, { id: 'global-error' });
+        }
+      }
+    };
+
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
+    return () => window.removeEventListener("unhandledrejection", handleUnhandledRejection);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -87,10 +114,22 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f3f2f0]">
-        <div className="animate-pulse flex flex-col items-center">
-          <div className="w-12 h-12 bg-linkedin-blue rounded mb-4 flex items-center justify-center text-white font-bold text-xl">R</div>
-          <p className="text-linkedin-blue font-bold">Resetly</p>
+      <div className="min-h-screen flex items-center justify-center bg-brand-bg">
+        <div className="flex flex-col items-center">
+          <div className="relative">
+            <div className="w-20 h-20 gradient-brand rounded-2xl flex items-center justify-center shadow-xl shadow-brand-primary/20 animate-bounce">
+              <span className="text-white font-black text-4xl">R</span>
+            </div>
+            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-12 h-1.5 bg-brand-dark/10 rounded-full blur-sm animate-pulse" />
+          </div>
+          <div className="mt-10 flex flex-col items-center space-y-2">
+            <h2 className="text-2xl font-bold text-brand-dark tracking-tight">Resetly</h2>
+            <div className="flex items-center space-x-1">
+              <div className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
+              <div className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
+              <div className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" />
+            </div>
+          </div>
         </div>
       </div>
     );

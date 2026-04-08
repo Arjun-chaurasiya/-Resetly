@@ -500,9 +500,9 @@ export default function MyNetwork({ user }: Props) {
             <p className="text-white/80 text-xs mt-2 font-medium">Connecting with others who understand your journey makes all the difference.</p>
             <button 
               onClick={() => {
-                const inviteUrl = `${window.location.origin}/login?mode=signup`;
+                const inviteUrl = `${window.location.origin}/login`;
                 navigator.clipboard.writeText(inviteUrl).then(() => {
-                  toast.success("Signup link copied to clipboard!");
+                  toast.success("Login link copied to clipboard!");
                 }).catch(() => {
                   toast.error("Failed to copy link. Please copy manually.");
                 });

@@ -144,7 +144,10 @@ describe('MyNetwork Component', () => {
     fireEvent.click(inviteButton);
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      expect.stringContaining('/login?mode=signup')
+      expect.stringContaining('/login')
+    );
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalledWith(
+      expect.stringContaining('mode=signup')
     );
   });
 

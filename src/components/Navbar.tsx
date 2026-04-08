@@ -130,7 +130,6 @@ export default function Navbar({ user, isAdmin }: Props) {
     const unreadMessagesQuery = query(
       collection(db, "messages"),
       where("receiverId", "==", user.uid),
-      where("participants", "array-contains", user.uid),
       where("read", "==", false)
     );
     const unsubUnreadMessages = onSnapshot(unreadMessagesQuery, (snapshot) => {
@@ -225,9 +224,9 @@ export default function Navbar({ user, isAdmin }: Props) {
                                   className="flex items-center space-x-3 p-2 hover:bg-brand-bg rounded-xl transition-colors group"
                                 >
                                   <UserAvatar src={u.profileImage} name={u.name} uid={u.id} size="sm" />
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-grow">
                                     <p className="text-sm font-bold text-brand-dark truncate group-hover:text-brand-primary transition-colors">{u.name}</p>
-                                    <p className="text-[10px] text-gray-500 truncate">{u.bio || "Resetly member"}</p>
+                                    <p className="text-[10px] text-gray-500 truncate leading-tight">{u.bio || "Resetly member"}</p>
                                   </div>
                                 </Link>
                               ))}
@@ -246,12 +245,16 @@ export default function Navbar({ user, isAdmin }: Props) {
                                   onClick={() => setShowResults(false)}
                                   className="flex items-center space-x-3 p-2 hover:bg-brand-bg rounded-xl transition-colors group"
                                 >
-                                  <div className="w-8 h-8 bg-brand-primary/10 rounded-lg flex items-center justify-center text-brand-primary">
-                                    <Globe className="w-4 h-4" />
+                                  <div className="w-8 h-8 bg-brand-primary/10 rounded-lg flex items-center justify-center text-brand-primary shrink-0">
+                                    {p.coverImage ? (
+                                      <img src={p.coverImage} alt={p.name} className="w-full h-full object-cover rounded-lg" referrerPolicy="no-referrer" />
+                                    ) : (
+                                      <Globe className="w-4 h-4" />
+                                    )}
                                   </div>
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-grow">
                                     <p className="text-sm font-bold text-brand-dark truncate group-hover:text-brand-primary transition-colors">{p.name}</p>
-                                    <p className="text-[10px] text-gray-500 truncate">{p.followerCount || 0} followers</p>
+                                    <p className="text-[10px] text-gray-500 truncate leading-tight">{p.followerCount || 0} followers • {p.category || 'Community'}</p>
                                   </div>
                                 </Link>
                               ))}
