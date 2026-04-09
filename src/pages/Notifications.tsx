@@ -174,11 +174,15 @@ export default function Notifications({ user }: Props) {
         </div>
         <div className="flex items-center space-x-2">
           <button 
-            onClick={() => {
-              notifications.filter(n => !n.read).forEach(async (n) => {
-                await updateDoc(doc(db, "notifications", n.id), { read: true });
-              });
-              toast.success("All marked as read");
+            onClick={async () => {
+              try {
+                const unread = notifications.filter(n => !n.read);
+                await Promise.all(unread.map(n => updateDoc(doc(db, "notifications", n.id), { read: true })));
+                toast.success("All marked as read");
+              } catch (err) {
+                console.error("Error marking all as read:", err);
+                toast.error("Failed to mark all as read");
+              }
             }}
             className="px-4 py-2 text-xs font-bold text-brand-primary hover:bg-brand-primary/5 rounded-xl transition-colors"
           >
@@ -205,7 +209,7 @@ export default function Notifications({ user }: Props) {
             {notifications.map((notif) => (
               <div 
                 key={notif.id} 
-                onClick={() => handleNotificationClick(notif)}
+                onClick={() => handleNotificationClick(notif).catch(err => console.error("Notification click error:", err))}
                 className={`p-6 flex items-start space-x-4 hover:bg-brand-bg transition-all cursor-pointer relative group ${!notif.read ? 'bg-brand-primary/[0.02]' : ''}`}
               >
                 {!notif.read && (

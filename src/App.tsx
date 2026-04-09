@@ -34,12 +34,15 @@ export default function App() {
   useEffect(() => {
     // Global error listener for unhandled promise rejections
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      console.error("Unhandled promise rejection:", event.reason);
+      const reason = event.reason;
+      console.error("Unhandled promise rejection:", reason);
       
       // Extract error message
       let message = "An unexpected error occurred.";
-      if (typeof event.reason === 'string') message = event.reason;
-      else if (event.reason?.message) message = event.reason.message;
+      if (typeof reason === 'string') message = reason;
+      else if (reason instanceof Error) message = reason.message;
+      else if (reason && typeof reason === 'object' && 'message' in reason) message = String(reason.message);
+      else if (reason) message = JSON.stringify(reason);
 
       // Handle Firestore permission errors specifically
       if (message.includes('permission-denied') || message.includes('Missing or insufficient permissions')) {
@@ -60,40 +63,45 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setUser(user);
-      if (user) {
-        const userEmail = user.email?.toLowerCase();
-        // Immediate check for hardcoded admin email to prevent UI flicker
-        if (userEmail === "arjunkmr1997@gmail.com") {
-          setIsAdmin(true);
-        }
+      try {
+        setUser(user);
+        if (user) {
+          const userEmail = user.email?.toLowerCase();
+          // Immediate check for hardcoded admin email to prevent UI flicker
+          if (userEmail === "arjunkmr1997@gmail.com") {
+            setIsAdmin(true);
+          }
 
-        try {
-          // Check for admin role in Firestore
-          const userDoc = await getDocFromServer(doc(db, "users", user.uid));
-          if (userDoc.exists() && userDoc.data().role === "admin") {
-            setIsAdmin(true);
-          } else if (userEmail === "arjunkmr1997@gmail.com") {
-            setIsAdmin(true);
-          } else {
-            // Only set to false if it's not the hardcoded admin
-            if (userEmail !== "arjunkmr1997@gmail.com") {
+          try {
+            // Check for admin role in Firestore
+            const userDoc = await getDocFromServer(doc(db, "users", user.uid));
+            if (userDoc.exists() && userDoc.data().role === "admin") {
+              setIsAdmin(true);
+            } else if (userEmail === "arjunkmr1997@gmail.com") {
+              setIsAdmin(true);
+            } else {
+              // Only set to false if it's not the hardcoded admin
+              if (userEmail !== "arjunkmr1997@gmail.com") {
+                setIsAdmin(false);
+              }
+            }
+          } catch (error) {
+            console.error("Error checking admin status:", error);
+            // Fallback to email check if Firestore fails
+            if (userEmail === "arjunkmr1997@gmail.com") {
+              setIsAdmin(true);
+            } else {
               setIsAdmin(false);
             }
           }
-        } catch (error) {
-          console.error("Error checking admin status:", error);
-          // Fallback to email check if Firestore fails
-          if (userEmail === "arjunkmr1997@gmail.com") {
-            setIsAdmin(true);
-          } else {
-            setIsAdmin(false);
-          }
+        } else {
+          setIsAdmin(false);
         }
-      } else {
-        setIsAdmin(false);
+      } catch (err) {
+        console.error("Fatal error in auth state change:", err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     // Test connection

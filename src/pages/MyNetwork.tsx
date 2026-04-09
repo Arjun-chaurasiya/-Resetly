@@ -94,7 +94,7 @@ export default function MyNetwork({ user }: Props) {
       }
     };
 
-    fetchCounts();
+    fetchCounts().catch(err => console.error("Error in fetchCounts:", err));
   }, [user.uid, connections.length]); // Re-fetch when connections change locally
 
   useEffect(() => {
@@ -227,9 +227,9 @@ export default function MyNetwork({ user }: Props) {
 
   useEffect(() => {
     if (activeView === "connections") {
-      fetchConnections();
+      fetchConnections().catch(err => console.error("Error in fetchConnections:", err));
     } else if (activeView === "following") {
-      fetchFollowing();
+      fetchFollowing().catch(err => console.error("Error in fetchFollowing:", err));
     }
   }, [activeView, user.uid]);
 
@@ -282,7 +282,7 @@ export default function MyNetwork({ user }: Props) {
     };
 
     if (activeView === "suggestions") {
-      fetchSuggestions();
+      fetchSuggestions().catch(err => console.error("Error in fetchSuggestions:", err));
     }
   }, [user.uid, activeView, connections.length]);
 

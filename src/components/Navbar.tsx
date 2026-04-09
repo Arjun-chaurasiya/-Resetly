@@ -130,6 +130,7 @@ export default function Navbar({ user, isAdmin }: Props) {
     const unreadMessagesQuery = query(
       collection(db, "messages"),
       where("receiverId", "==", user.uid),
+      where("participants", "array-contains", user.uid),
       where("read", "==", false)
     );
     const unsubUnreadMessages = onSnapshot(unreadMessagesQuery, (snapshot) => {

@@ -78,7 +78,9 @@ export default function Home({ user }: Props) {
     };
     
     let unsub: (() => void) | undefined;
-    fetchFollows().then(u => unsub = u);
+    fetchFollows()
+      .then(u => { unsub = u; })
+      .catch(err => console.error("Error fetching follows:", err));
     
     return () => unsub?.();
   }, [user.uid]);
@@ -153,8 +155,8 @@ export default function Home({ user }: Props) {
         console.error("Error checking initial view:", error);
       }
     };
-    checkInitialView();
-    fetchPosts();
+    checkInitialView().catch(err => console.error("Initial view check error:", err));
+    fetchPosts().catch(err => console.error("Initial posts fetch error:", err));
 
     const checkAdmin = async () => {
       const userData = await userService.getUserProfile(user.uid);
@@ -164,7 +166,7 @@ export default function Home({ user }: Props) {
         setIsAdmin(true);
       }
     };
-    checkAdmin();
+    checkAdmin().catch(err => console.error("Admin check error:", err));
   }, [user.uid, user.email, followedPageIds]);
 
   const addDummyPosts = async () => {

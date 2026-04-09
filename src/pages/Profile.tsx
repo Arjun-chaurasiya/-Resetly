@@ -142,7 +142,7 @@ export default function Profile({ currentUser }: Props) {
       }
     }, (err) => handleFirestoreError(err, OperationType.GET, `users/${userId}`));
 
-    fetchPosts();
+    fetchPosts().catch(err => console.error("Error in fetchPosts:", err));
 
     // Check connection status
     const connectionQuery = query(
@@ -195,7 +195,7 @@ export default function Profile({ currentUser }: Props) {
         console.error("Error fetching counts:", error);
       }
     };
-    fetchCounts();
+    fetchCounts().catch(err => console.error("Error in fetchCounts:", err));
 
     const checkAdmin = async () => {
       const userData = await userService.getUserProfile(currentUser.uid);
@@ -205,7 +205,7 @@ export default function Profile({ currentUser }: Props) {
         setIsAdmin(true);
       }
     };
-    checkAdmin();
+    checkAdmin().catch(err => console.error("Error in checkAdmin:", err));
 
     return () => {
       unsubProfile();

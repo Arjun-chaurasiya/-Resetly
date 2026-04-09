@@ -143,7 +143,7 @@ export default function Messaging({ user }: Props) {
           console.error("Error marking messages as read:", err);
         }
       };
-      markAsRead();
+      markAsRead().catch(err => console.error("Error in markAsRead:", err));
     }
   }, [activeConnection, messages, user.uid]);
 
@@ -481,7 +481,7 @@ export default function Messaging({ user }: Props) {
                     value={newMessage}
                     onChange={(e) => {
                       setNewMessage(e.target.value);
-                      handleTyping();
+                      handleTyping().catch(err => console.error("Error in handleTyping:", err));
                     }}
                     placeholder="Write a message..."
                     className="w-full bg-transparent border-none focus:ring-0 text-sm resize-none h-20"
