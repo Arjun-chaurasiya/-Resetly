@@ -8,23 +8,6 @@ interface Props {
 export default function NewsSidebar({ onSeed }: Props) {
   return (
     <div className="space-y-6">
-      {onSeed && (
-        <div className="card-resetly p-6 bg-brand-primary/5 border-brand-primary/10">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-brand-primary mb-4 flex items-center gap-2">
-            <Info className="w-3.5 h-3.5" />
-            Developer Tools
-          </h2>
-          <button 
-            onClick={onSeed}
-            className="btn-primary w-full text-xs py-2"
-          >
-            Seed 11 Sample Posts
-          </button>
-          <p className="text-[10px] text-gray-500 mt-3 text-center font-medium">
-            Populate the feed with sample habit-building posts.
-          </p>
-        </div>
-      )}
 
       <div className="card-resetly p-6">
         <h3 className="text-xs font-bold uppercase tracking-widest text-brand-secondary mb-6">Community Guidelines</h3>

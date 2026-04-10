@@ -273,9 +273,12 @@ export default function Notifications({ user }: Props) {
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                  <div className="p-2 text-brand-primary bg-brand-primary/5 rounded-lg group-hover:bg-brand-primary group-hover:text-white transition-all shadow-sm">
+                  <button 
+                    onClick={() => handleNotificationClick(notif).catch(err => console.error("Notification click error:", err))}
+                    className="p-2 text-brand-primary bg-brand-primary/5 rounded-lg hover:bg-brand-primary hover:text-white transition-all shadow-sm"
+                  >
                     <ArrowRight className="w-4 h-4" />
-                  </div>
+                  </button>
                 </div>
               </div>
             ))}

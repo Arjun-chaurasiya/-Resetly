@@ -167,40 +167,45 @@ export default function PostCard({ post, currentUser, isAdmin }: Props) {
   const handleReaction = async (type: string) => {
     if (post.isPagePost) {
       if (type === "support") {
-        handleSupportPagePost();
+        handleSupportPagePost().catch(err => console.error("Error in handleSupportPagePost:", err));
       } else {
         toast.success("Only 'Support' is available for page posts right now!");
       }
       return;
     }
 
-    const reactionId = currentUser.uid;
-    const reactionRef = doc(db, `posts/${post.id}/reactions`, reactionId);
-    
-    const existing = reactions.find(r => r.id === reactionId);
-    if (existing && existing.type === type) {
-      await deleteDoc(reactionRef);
-    } else {
-      await setDoc(reactionRef, {
-        userId: currentUser.uid,
-        postId: post.id,
-        type,
-        createdAt: serverTimestamp()
-      });
-
-      // Create notification for post owner
-      if (post.userId !== currentUser.uid) {
-        await addDoc(collection(db, "notifications"), {
-          userId: post.userId,
-          senderId: currentUser.uid,
-          senderName: currentUser.displayName || "Someone",
-          senderPhoto: currentUser.photoURL || null,
-          type, // Use the specific reaction type
-          content: `reacted with ${type} to your post: "${post.content.substring(0, 30)}..."`,
-          read: false,
+    try {
+      const reactionId = currentUser.uid;
+      const reactionRef = doc(db, `posts/${post.id}/reactions`, reactionId);
+      
+      const existing = reactions.find(r => r.id === reactionId);
+      if (existing && existing.type === type) {
+        await deleteDoc(reactionRef);
+      } else {
+        await setDoc(reactionRef, {
+          userId: currentUser.uid,
+          postId: post.id,
+          type,
           createdAt: serverTimestamp()
         });
+
+        // Create notification for post owner
+        if (post.userId !== currentUser.uid) {
+          await addDoc(collection(db, "notifications"), {
+            userId: post.userId,
+            senderId: currentUser.uid,
+            senderName: currentUser.displayName || "Someone",
+            senderPhoto: currentUser.photoURL || null,
+            type, // Use the specific reaction type
+            content: `reacted with ${type} to your post: "${post.content.substring(0, 30)}..."`,
+            read: false,
+            createdAt: serverTimestamp()
+          });
+        }
       }
+    } catch (error) {
+      console.error("Error handling reaction:", error);
+      toast.error("Failed to update reaction. Please try again.");
     }
   };
 

@@ -107,18 +107,23 @@ export default function MyNetwork({ user }: Props) {
     );
 
     const unsubPending = onSnapshot(pendingQuery, async (snapshot) => {
-      const requests = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      const pendingToMe = requests.filter((req: any) => req.initiatedBy !== user.uid);
-      
-      const requestsWithUsers = await Promise.all(pendingToMe.map(async (req: any) => {
-        const otherUserId = req.users?.find((id: string) => id !== user.uid);
-        if (!otherUserId) return { ...req, senderName: "Anonymous User" };
-        const userData = await userService.getUserProfile(otherUserId);
-        return { ...req, senderName: userData?.name || "Anonymous User", senderPhoto: userData?.profileImage, senderId: otherUserId };
-      }));
-      
-      setPendingRequests(requestsWithUsers);
-      setLoading(false);
+      try {
+        const requests = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const pendingToMe = requests.filter((req: any) => req.initiatedBy !== user.uid);
+        
+        const requestsWithUsers = await Promise.all(pendingToMe.map(async (req: any) => {
+          const otherUserId = req.users?.find((id: string) => id !== user.uid);
+          if (!otherUserId) return { ...req, senderName: "Anonymous User" };
+          const userData = await userService.getUserProfile(otherUserId);
+          return { ...req, senderName: userData?.name || "Anonymous User", senderPhoto: userData?.profileImage, senderId: otherUserId };
+        }));
+        
+        setPendingRequests(requestsWithUsers);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error processing pending requests:", error);
+        setLoading(false);
+      }
     }, (err) => {
       setLoading(false);
       handleFirestoreError(err, OperationType.LIST, "connections");
@@ -500,10 +505,11 @@ export default function MyNetwork({ user }: Props) {
             <p className="text-white/80 text-xs mt-2 font-medium">Connecting with others who understand your journey makes all the difference.</p>
             <button 
               onClick={() => {
-                const inviteUrl = `${window.location.origin}/login`;
+                const inviteUrl = `${window.location.origin}/login?mode=signup`;
                 navigator.clipboard.writeText(inviteUrl).then(() => {
-                  toast.success("Login link copied to clipboard!");
-                }).catch(() => {
+                  toast.success("Invitation link copied to clipboard!");
+                }).catch((err) => {
+                  console.error("Failed to copy link:", err);
                   toast.error("Failed to copy link. Please copy manually.");
                 });
               }}

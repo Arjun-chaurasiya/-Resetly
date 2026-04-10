@@ -130,12 +130,14 @@ export default function Navbar({ user, isAdmin }: Props) {
     const unreadMessagesQuery = query(
       collection(db, "messages"),
       where("receiverId", "==", user.uid),
-      where("participants", "array-contains", user.uid),
       where("read", "==", false)
     );
     const unsubUnreadMessages = onSnapshot(unreadMessagesQuery, (snapshot) => {
       setUnreadMessagesCount(snapshot.size);
-    }, (err) => console.error("Navbar Messages error:", err));
+    }, (err) => {
+      console.error("Navbar Messages error:", err);
+      // If permission error, try to fallback or just log
+    });
 
     return () => {
       unsubNotif();

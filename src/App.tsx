@@ -125,18 +125,23 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center bg-brand-bg">
         <div className="flex flex-col items-center">
           <div className="relative">
-            <div className="w-20 h-20 gradient-brand rounded-2xl flex items-center justify-center shadow-xl shadow-brand-primary/20 animate-bounce">
-              <span className="text-white font-black text-4xl">R</span>
+            <div className="w-24 h-24 gradient-brand rounded-[32px] flex items-center justify-center shadow-2xl shadow-brand-primary/20 animate-bounce">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                <circle cx="12" cy="11" r="1.5" fill="white" />
+                <path d="M15 9l4-4m0 0h-3m3 0v3" />
+              </svg>
             </div>
-            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-12 h-1.5 bg-brand-dark/10 rounded-full blur-sm animate-pulse" />
+            <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 w-16 h-2 bg-brand-dark/10 rounded-full blur-md animate-pulse" />
           </div>
-          <div className="mt-10 flex flex-col items-center space-y-2">
-            <h2 className="text-2xl font-bold text-brand-dark tracking-tight">Resetly</h2>
-            <div className="flex items-center space-x-1">
-              <div className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
-              <div className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
-              <div className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce" />
+          <div className="mt-12 flex flex-col items-center space-y-3">
+            <h2 className="text-3xl font-extrabold text-brand-dark tracking-tighter">Resetly</h2>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
+              <div className="w-2 h-2 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
+              <div className="w-2 h-2 bg-brand-primary rounded-full animate-bounce" />
             </div>
+            <p className="text-gray-400 text-xs font-bold uppercase tracking-[0.2em] mt-2">One day at a time</p>
           </div>
         </div>
       </div>

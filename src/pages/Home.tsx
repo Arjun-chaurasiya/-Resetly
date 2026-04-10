@@ -68,13 +68,20 @@ export default function Home({ user }: Props) {
 
   useEffect(() => {
     const fetchFollows = async () => {
-      const { onSnapshot } = await import("firebase/firestore");
-      const followsQuery = query(collection(db, "pageFollows"), where("userId", "==", user.uid));
-      const unsubFollows = onSnapshot(followsQuery, (snapshot) => {
-        const ids = snapshot.docs.map(doc => doc.data().pageId);
-        setFollowedPageIds(ids);
-      });
-      return unsubFollows;
+      try {
+        const { onSnapshot } = await import("firebase/firestore");
+        const followsQuery = query(collection(db, "pageFollows"), where("userId", "==", user.uid));
+        const unsubFollows = onSnapshot(followsQuery, (snapshot) => {
+          const ids = snapshot.docs.map(doc => doc.data().pageId);
+          setFollowedPageIds(ids);
+        }, (err) => {
+          console.error("Error in pageFollows snapshot:", err);
+        });
+        return unsubFollows;
+      } catch (error) {
+        console.error("Error setting up pageFollows listener:", error);
+        return () => {};
+      }
     };
     
     let unsub: (() => void) | undefined;

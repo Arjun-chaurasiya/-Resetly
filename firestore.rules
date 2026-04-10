@@ -286,7 +286,7 @@ service cloud.firestore {
     }
 
     match /messages/{messageId} {
-      allow read: if isAuthenticated() && (request.auth.uid == resource.data.receiverId || request.auth.uid == resource.data.senderId || request.auth.uid in resource.data.participants);
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.receiverId || request.auth.uid == resource.data.senderId);
       allow create: if isAuthenticated() && isValidMessage(request.resource.data) && request.resource.data.createdAt == request.time &&
                     get(/databases/$(database)/documents/connections/$(request.resource.data.connectionId)).data.status == 'accepted' &&
                     request.auth.uid in get(/databases/$(database)/documents/connections/$(request.resource.data.connectionId)).data.users;
